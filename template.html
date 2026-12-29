@@ -26,6 +26,7 @@ canvas{display:block;width:100%;cursor:crosshair;touch-action:manipulation}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 18px;font-size:14px;color:var(--sub)}
 .key i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px}
 h2{font-size:20px;margin:40px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips button{background:#fff;color:var(--ink);border-color:var(--line);padding:4px 12px;text-align:center}.chips b{display:block;font-size:26px;line-height:1.35}.chips small{color:var(--sub)}
 .note{max-width:46em}.note li{margin-bottom:6px}
 @media(max-width:640px){#info{grid-template-columns:auto 1fr;gap:10px 14px}#big{font-size:52px;line-height:66px;width:66px}.act{grid-column:1/-1}#msg{min-height:82px}}
 </style>
@@ -38,10 +39,15 @@ h2{font-size:20px;margin:40px 0 8px}
 <div class="act"><input id="q" aria-label="찾을 글자나 이름" placeholder="글자나 이름"><button id="rnd">빈 글자 하나 뽑기</button></div></section>
 <p class="key" id="key"></p>
 <div id="map"></div>
+<h2>제목에는 없고 문장에는 있는 글자</h2>
+<p class="note">위키백과 문서 <b id="docs"></b>개를 무작위로 골라 본문 글자 <b id="chars"></b>개도 세어 보았습니다. 제목 어디에도 없던 글자 <b id="nonly"></b>개가 본문에서 나왔습니다. 많이 나온 것부터 적으면 이렇습니다.</p>
+<p class="chips" id="only"></p>
+<p class="note">제목에도 있지만 본문에서 훨씬 자주 쓰이는 글자도 비슷한 모습입니다. 쌍시옷 받침이 많습니다. 제목은 대개 이름이고, 지난 일을 말하는 '-었-'은 문장이 있어야 나오기 때문입니다.</p>
+<p class="chips" id="up"></p>
 <h2>읽는 법</h2>
 <ul class="note">
 <li>덩어리 하나가 첫소리 하나입니다. 위에서 아래로 모음(ㅏ부터 ㅣ까지), 왼쪽에서 오른쪽으로 받침(없음부터 ㅎ까지)입니다. 맨 왼쪽 세로줄이 진한 것은 받침 없는 글자가 많이 쓰이기 때문입니다.</li>
-<li>제목만 셌습니다. '했', '겠'처럼 문장에서는 흔해도 제목에는 드문 글자는 실제보다 적게 나옵니다. 빈칸이라고 해서 아무도 쓰지 않는 글자라는 뜻은 아닙니다.</li>
+<li>지도의 색은 제목만 센 것입니다. 글자를 고르면 본문 표본에 나온 횟수도 함께 보여 줍니다. 빈칸이라고 해서 아무도 쓰지 않는 글자라는 뜻은 아닙니다.</li>
 <li>한 제목에 같은 글자가 여러 번 나와도 한 번으로 셌고, 한글이 한 글자뿐인 제목은 뺐습니다.</li>
 <li>외국 이름을 옮겨 적은 제목, 옛말, 사투리, 잘못 쓴 제목도 들어 있습니다.</li>
 </ul>
@@ -61,7 +67,7 @@ function draw(c){const g=cv[c].getContext('2d'),W=cv[c].width,s=W/28;g.clearRect
  if(cur>=0&&Math.floor(cur/N)===c){const k=cur%N;g.strokeStyle='#d1432f';g.lineWidth=Math.max(3,s*.25);g.strokeRect((k%28)*s-1,Math.floor(k/28)*s-1,s+1,s+1)}}
 function pick(i){const o=cur;cur=i;if(o>=0)draw(Math.floor(o/N));draw(Math.floor(i/N));const r=use.get(i);$('big').textContent=String.fromCharCode(0xAC00+i);
  const m=$('msg');m.textContent='';const a=document.createElement('strong'),b=document.createElement('span');
- a.textContent=r?`제목 ${f(r[1])}개에 나옴`:'한 번도 안 나옴';b.textContent=r?'예: '+r[2].join(', '):'163만 개 제목 어디에도 없는 글자입니다.';m.append(a,b)}
+ const w=D.body.n[i];a.textContent=(r?`제목 ${f(r[1])}개에 나옴`:'제목에 한 번도 안 나옴')+(w?` · 본문 표본에 ${f(w)}번`:'');b.textContent=r?'예: '+r[2].join(', '):w?'제목에는 없지만 문장에서는 쓰이는 글자입니다.':'163만 개 제목에도, 본문 표본에도 없는 글자입니다.';m.append(a,b)}
 CHO.forEach((h,c)=>{const n=D.rows.filter(r=>Math.floor(r[0]/N)===c).length,e=document.createElement('figure');
  e.innerHTML=`<figcaption><b>${h}</b><span>588자 중 ${n}자</span></figcaption><canvas tabindex="0" role="img" aria-label="${h}로 시작하는 588자 중 ${n}자가 쓰임. 화살표 키로 살펴보기"></canvas>`;
  $('map').append(e);const k=cv[c]=e.lastChild;
@@ -73,5 +79,7 @@ addEventListener('resize',size);size();
 // 이름처럼 여러 글자를 넣으면 가장 드문 글자를 보여 준다
 $('q').addEventListener('input',e=>{const L=[...e.target.value].map(x=>x.charCodeAt(0)-0xAC00).filter(i=>i>=0&&i<11172);if(!L.length)return;const n=i=>use.get(i)?.[1]||0;pick(L.reduce((a,b)=>n(b)<n(a)?b:a))});
 $('rnd').onclick=()=>{let i;do i=Math.floor(Math.random()*11172);while(use.has(i));pick(i)};
+const Y=D.body;$('docs').textContent=f(Y.docs);$('chars').textContent=f(Y.chars);$('nonly').textContent=f(Y.nonly);
+for(const id of ['only','up'])for(const h of Y[id]){const i=h.charCodeAt(0)-0xAC00,b=document.createElement('button');b.innerHTML=`<b>${h}</b><small>${f(Y.n[i])}번</small>`;b.onclick=()=>pick(i);$(id).append(b)}
 pick('뷁'.charCodeAt(0)-0xAC00);
 </script></body></html>
