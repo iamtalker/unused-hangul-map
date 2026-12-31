@@ -19,3 +19,7 @@ class Body(unittest.TestCase):
         r = open('README.md', encoding='utf-8').read()
         for n in (b['docs'], b['chars'], d['titles'], 11172 - len(used)): self.assertIn(f'{n:,}', r)
         self.assertIn(f"글자 {b['nonly']}개", r)
+
+
+if __name__ == '__main__':
+    unittest.main()
